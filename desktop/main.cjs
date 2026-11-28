@@ -21,7 +21,8 @@ const GITHUB_RELEASE_URL =
   /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/tag\/[\w.-]+$/u;
 
 const squirrelEvent = process.argv.find((arg) => arg.startsWith("--squirrel-"));
-if (squirrelEvent) {
+// First run is the normal app launch after installation, not a lifecycle hook.
+if (squirrelEvent && squirrelEvent !== "--squirrel-firstrun") {
   if (
     [
       "--squirrel-install",

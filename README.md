@@ -24,7 +24,7 @@ bun run desktop:dev
 bun run desktop:make
 ```
 
-The command builds the web app, packages the Python engine with PyInstaller, and writes the Squirrel installer to `desktop/out/make/squirrel.windows/x64/`. The installer includes the analysis code and model. It also includes the sample when its media has been generated locally. Recipients do not need Python, `uv`, or the source `archery_phase` project. Analyses are saved under the app's Windows user data folder. The installer is unsigned, so Windows may show a publisher warning.
+The command builds the web app, packages the Python engine with PyInstaller, and writes the Squirrel installer to `desktop/out/make/squirrel.windows/x64/`. The installer includes the analysis code and models. Locally generated demo media is excluded from the installer to keep it small; new recording analysis still works. Recipients do not need Python, `uv`, or the source `archery_phase` project. Analyses are saved under the app's Windows user data folder. The installer is unsigned, so Windows may show a publisher warning.
 
 ## Settings and updates
 
