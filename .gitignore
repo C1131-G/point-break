@@ -35,3 +35,4 @@ backend/__pycache__/
 backend/phasekit/__pycache__/
 backend/server/__pycache__/
 apps/web/public/demo/files/
+apps/web/.impeccable/

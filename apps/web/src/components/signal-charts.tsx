@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader } from "@workspace/ui/components/card";
 import { useMemo, useState } from "react";
 
+import { SectionHeading } from "@/components/plate";
 import type { Demo, Shot, Signals } from "@/lib/demo";
 
 const SERIES = [
@@ -9,28 +10,28 @@ const SERIES = [
     title: "Draw length",
     detail: "Draw hand to bow hand · shoulder widths",
     unit: "SW",
-    color: "#0f766e",
+    color: "var(--chart-1)",
   },
   {
     key: "draw_hand_face_sw",
     title: "Hand to face",
     detail: "Anchor proximity · shoulder widths",
     unit: "SW",
-    color: "#d97706",
+    color: "var(--chart-2)",
   },
   {
     key: "bow_arm_elev_deg",
     title: "Bow arm elevation",
     detail: "Trunk to bow arm angle",
     unit: "°",
-    color: "#7c3aed",
+    color: "var(--chart-3)",
   },
   {
     key: "draw_hand_pixel_energy_z",
     title: "Release motion",
     detail: "Draw hand pixel change · robust z score",
     unit: "z",
-    color: "#be123c",
+    color: "var(--chart-4)",
   },
 ] as const;
 
@@ -50,33 +51,32 @@ export const SignalCharts = ({
   onSeek,
 }: ChartProps) => (
   <section aria-labelledby="signals-title" className="space-y-4">
-    <div>
-      <p className="text-primary text-xs font-semibold">BIOMECHANICS</p>
-      <h2 className="mt-1 font-serif text-3xl" id="signals-title">
-        Signals across the shot
-      </h2>
-      <p className="text-muted-foreground mt-1 text-sm">
-        Phase bands share a time axis. Select any chart to jump to a frame.
-      </p>
-    </div>
-    <div className="grid gap-4 lg:grid-cols-2">
+    <SectionHeading
+      aside={
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+          <span className="sr-only">Phase legend:</span>
+          {shot.steps.map((step) => (
+            <span className="inline-flex items-center gap-1.5" key={step.step}>
+              <span
+                aria-hidden="true"
+                className="size-2.5"
+                style={{ background: demo.config.colors[step.step] }}
+              />
+              {step.step}
+            </span>
+          ))}
+        </div>
+      }
+      detail="Body signals on one shared time axis with the step bands behind them. Select a chart to jump to that frame."
+      id="signals-title"
+      title="Signals across the shot"
+    />
+    <div className="grid gap-px border bg-[var(--border)] lg:grid-cols-2">
       {SERIES.map((spec) => (
         <SignalChart
           key={spec.key}
           {...{ demo, shot, signals, frame, onSeek, spec }}
         />
-      ))}
-    </div>
-    <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
-      <span className="sr-only">Phase legend:</span>
-      {shot.steps.map((step) => (
-        <span className="inline-flex items-center gap-1.5" key={step.step}>
-          <span
-            className="size-2.5 rounded-full"
-            style={{ background: demo.config.colors[step.step] }}
-          />
-          {step.step}
-        </span>
       ))}
     </div>
   </section>
@@ -132,13 +132,20 @@ const SignalChart = ({
   };
 
   return (
-    <Card>
-      <CardHeader className="border-0 pb-0">
-        <div>
-          <h3 className="font-semibold">{spec.title}</h3>
-          <p className="text-muted-foreground text-xs">{spec.detail}</p>
+    <Card className="border-0">
+      <CardHeader className="items-start border-0 pb-0">
+        <div className="flex items-start gap-2.5">
+          <span
+            aria-hidden="true"
+            className="mt-2 h-0.5 w-4 shrink-0"
+            style={{ background: spec.color }}
+          />
+          <div>
+            <h3 className="font-semibold">{spec.title}</h3>
+            <p className="text-muted-foreground text-xs">{spec.detail}</p>
+          </div>
         </div>
-        <span className="text-sm font-semibold tabular-nums">
+        <span className="text-xl font-semibold tracking-tight [font-stretch:90%] tabular-nums">
           {current === null || current === undefined ? "—" : current.toFixed(2)}{" "}
           {spec.unit}
         </span>
@@ -146,7 +153,7 @@ const SignalChart = ({
       <CardContent className="pt-2">
         <button
           aria-label={`${spec.title} chart. Use arrow keys to seek by one second; press Enter to seek to the selected frame.`}
-          className="w-full cursor-crosshair rounded-md text-left"
+          className="w-full cursor-crosshair text-left"
           onClick={(event) => {
             const bounds = event.currentTarget.getBoundingClientRect();
             onSeek(
@@ -189,7 +196,7 @@ const SignalChart = ({
                 fill={demo.config.colors[step.step]}
                 height="112"
                 key={step.step}
-                opacity="0.12"
+                opacity="0.16"
                 width={Math.max(
                   0,
                   chart.x(step.end_frame + 1) - chart.x(step.start_frame)
@@ -225,10 +232,10 @@ const SignalChart = ({
             <path
               d={chart.path}
               fill="none"
-              stroke={spec.color}
+              style={{ stroke: spec.color }}
               strokeLinecap="round"
               strokeLinejoin="round"
-              strokeWidth="2.2"
+              strokeWidth="2"
             />
             <line
               stroke="currentColor"
@@ -237,6 +244,15 @@ const SignalChart = ({
               x2={chart.x(point)}
               y1="8"
               y2="123"
+            />
+            <rect
+              height="7"
+              stroke="currentColor"
+              style={{ fill: "var(--accent)" }}
+              transform={`rotate(45 ${chart.x(point)} 8)`}
+              width="7"
+              x={chart.x(point) - 3.5}
+              y="4.5"
             />
             <text
               fill="currentColor"
