@@ -1,0 +1,651 @@
+{
+  "config": {
+    "steps": [
+      "Stance",
+      "Nocking",
+      "Hook & Grip",
+      "Pre-draw",
+      "Full draw",
+      "Aiming & Expansion",
+      "Release",
+      "Follow-through"
+    ],
+    "colors": {
+      "Stance": "#2a78d6",
+      "Nocking": "#eb6834",
+      "Hook & Grip": "#1baf7a",
+      "Pre-draw": "#eda100",
+      "Full draw": "#e87ba4",
+      "Aiming & Expansion": "#008300",
+      "Release": "#4a3aa7",
+      "Follow-through": "#e34948"
+    }
+  },
+  "analysis": {
+    "id": "20261123-08794706",
+    "name": "Aryan 1",
+    "created": "2026-11-23T11:41:24",
+    "status": "done",
+    "duration_s": 33.333,
+    "shots": 1,
+    "hold_s": 12.288,
+    "draw_hand": "R",
+    "thumb": "thumbs/s1_5.jpg",
+    "report": {
+      "video": "Aryan_1.mp4",
+      "fps": 30.03,
+      "frames": 1001,
+      "duration_s": 33.333,
+      "width": 2880,
+      "height": 2160,
+      "draw_hand": "R",
+      "tracking": {
+        "tile_00": 1.0,
+        "tile_01": 1.0,
+        "tile_10": 1.0,
+        "tile_11": 1.0
+      },
+      "layout": {
+        "tile_00": { "role": "front", "detected": "front", "tile": [0, 0] },
+        "tile_01": { "role": "side", "detected": "side", "tile": [0, 1] },
+        "tile_10": { "role": "rear", "detected": "rear", "tile": [1, 0] },
+        "tile_11": {
+          "role": "overhead",
+          "detected": "overhead",
+          "tile": [1, 1]
+        }
+      },
+      "signal_fusion": {
+        "draw_len": {
+          "reference": "tile_11",
+          "views": { "tile_11": [1.0, 0.0], "tile_00": [1.204, -0.417] },
+          "coverage": 0.929
+        },
+        "hand_face": {
+          "reference": "tile_00",
+          "views": { "tile_00": [1.0, 0.0], "tile_11": [1.993, -0.754] },
+          "coverage": 0.987
+        },
+        "bow_elev": {
+          "reference": "tile_10",
+          "views": { "tile_10": [1.0, 0.0], "tile_00": [0.976, 1.859] },
+          "coverage": 0.999
+        },
+        "draw_speed": {
+          "reference": "weighted-median",
+          "views": ["tile_00", "tile_10", "tile_11"],
+          "coverage": 0.987
+        },
+        "bow_speed": {
+          "reference": "weighted-median",
+          "views": ["tile_00", "tile_10", "tile_11"],
+          "coverage": 0.999
+        }
+      },
+      "shots": [
+        {
+          "shot": 1,
+          "start_frame": 0,
+          "end_frame": 1000,
+          "events": {
+            "release": 838,
+            "follow_onset": 844,
+            "draw_onset": 225,
+            "anchor": 469,
+            "raise_onset": 99,
+            "nock_onset": 0,
+            "hook_onset": 0
+          },
+          "events_s": {
+            "release": 27.905,
+            "follow_onset": 28.105,
+            "draw_onset": 7.493,
+            "anchor": 15.618,
+            "raise_onset": 3.297,
+            "nock_onset": 0.0,
+            "hook_onset": 0.0
+          },
+          "steps": [
+            {
+              "step": "Hook & Grip",
+              "macro": "Drawing & Anchoring",
+              "start_frame": 0,
+              "end_frame": 98,
+              "start_s": 0.0,
+              "end_s": 3.297,
+              "duration_s": 3.297
+            },
+            {
+              "step": "Pre-draw",
+              "macro": "Drawing & Anchoring",
+              "start_frame": 99,
+              "end_frame": 224,
+              "start_s": 3.297,
+              "end_s": 7.493,
+              "duration_s": 4.196
+            },
+            {
+              "step": "Full draw",
+              "macro": "Drawing & Anchoring",
+              "start_frame": 225,
+              "end_frame": 468,
+              "start_s": 7.493,
+              "end_s": 15.618,
+              "duration_s": 8.125
+            },
+            {
+              "step": "Aiming & Expansion",
+              "macro": "Aiming & Release",
+              "start_frame": 469,
+              "end_frame": 837,
+              "start_s": 15.618,
+              "end_s": 27.905,
+              "duration_s": 12.288
+            },
+            {
+              "step": "Release",
+              "macro": "Aiming & Release",
+              "start_frame": 838,
+              "end_frame": 843,
+              "start_s": 27.905,
+              "end_s": 28.105,
+              "duration_s": 0.2
+            },
+            {
+              "step": "Follow-through",
+              "macro": "Post-shot",
+              "start_frame": 844,
+              "end_frame": 1000,
+              "start_s": 28.105,
+              "end_s": 33.333,
+              "duration_s": 5.228
+            }
+          ],
+          "notes": {
+            "release": "pose: draw hand leaves the anchor (step 0.99 SW) near frame 847; decisive draw-hand pixel burst (peak z=11.5 at frame 843), sharpest rise into frame 838",
+            "draw": "draw length 0.55 -> 2.64 shoulder widths; peak draw rate 0.62 SW/s at frame 312",
+            "raise": "bow arm held at 26 deg before the lift -> 92 deg at aim; leaves that level (> 34 deg) at frame 99",
+            "preparation": "no hand manipulation before the raise and hands already together on bow/string -> recording starts after nocking (Stance/Nocking not observed); stance/nocking/hook split is inferred from whole-arm hand activity (finger-level hooking is below pose resolution) -> lowest-confidence boundaries"
+          },
+          "confidence": {
+            "Stance": "low",
+            "Nocking": "low",
+            "Hook & Grip": "low",
+            "Pre-draw": "medium",
+            "Full draw": "high",
+            "Aiming & Expansion": "high",
+            "Release": "high",
+            "Follow-through": "high"
+          },
+          "hold_s": 12.288
+        }
+      ]
+    },
+    "layout": {
+      "rig": {
+        "rows": 2,
+        "cols": 2,
+        "pose_width": 720,
+        "views": [
+          {
+            "name": "tile_00",
+            "origin": [0, 0],
+            "roi": [0.0, 0.0, 1.0, 1.0],
+            "role": "front"
+          },
+          {
+            "name": "tile_01",
+            "origin": [0, 1],
+            "roi": [0.321, 0.179, 0.642, 1.0],
+            "role": "side"
+          },
+          {
+            "name": "tile_10",
+            "origin": [1, 0],
+            "roi": [0.0, 0.065, 0.936, 1.0],
+            "role": "rear"
+          },
+          {
+            "name": "tile_11",
+            "origin": [1, 1],
+            "roi": [0.0, 0.0, 1.0, 1.0],
+            "role": "overhead"
+          }
+        ]
+      },
+      "detected": {
+        "tile_00": "front",
+        "tile_01": "side",
+        "tile_10": "rear",
+        "tile_11": "overhead"
+      },
+      "report": {
+        "tile_00": {
+          "tile": [0, 0],
+          "roi": [0.0, 0.0, 1.0, 1.0],
+          "role": "front",
+          "t_score": 2.19,
+          "people_seen": 34,
+          "archer_frames": 13,
+          "features": {
+            "width_ratio": 0.58,
+            "leg_ratio": 1.216,
+            "face_vis": 0.999,
+            "facing": 1.0
+          }
+        },
+        "tile_01": {
+          "tile": [0, 1],
+          "roi": [0.321, 0.179, 0.642, 1.0],
+          "role": "side",
+          "t_score": 0.0,
+          "people_seen": 14,
+          "archer_frames": 14,
+          "features": {
+            "width_ratio": 0.443,
+            "leg_ratio": 1.502,
+            "face_vis": 0.999,
+            "facing": -1.0
+          }
+        },
+        "tile_10": {
+          "tile": [1, 0],
+          "roi": [0.0, 0.065, 0.936, 1.0],
+          "role": "rear",
+          "t_score": 2.48,
+          "people_seen": 14,
+          "archer_frames": 14,
+          "features": {
+            "width_ratio": 0.527,
+            "leg_ratio": 1.212,
+            "face_vis": 0.979,
+            "facing": -1.0
+          }
+        },
+        "tile_11": {
+          "tile": [1, 1],
+          "roi": [0.0, 0.0, 1.0, 1.0],
+          "role": "overhead",
+          "t_score": 2.11,
+          "people_seen": 11,
+          "archer_frames": 11,
+          "features": {
+            "width_ratio": 1.054,
+            "leg_ratio": 0.525,
+            "face_vis": 1.0,
+            "facing": 1.0
+          }
+        }
+      }
+    },
+    "clock_views": {
+      "video": "Aryan_1.mp4",
+      "fps": 30.03,
+      "draw_hand": "R",
+      "clocks": [
+        {
+          "clock": 3,
+          "label": "3 o'clock",
+          "view": "Chest / front view",
+          "tile": "tile_00",
+          "params": [
+            {
+              "id": "A3",
+              "name": "Static frame at full draw \u2014 shoulders and legs",
+              "phase": "Full draw",
+              "what": "Body inside a vertical box drawn up from the outside of the feet; shoulder and hip lines vs horizontal.",
+              "shot": 1,
+              "status": "ok",
+              "frame": 837,
+              "time_s": 27.872,
+              "files": {
+                "png": "clock_views/03_oclock/png/A3.png",
+                "tif": "clock_views/03_oclock/tif/A3.tif",
+                "preview": "clock_views/03_oclock/preview/A3.jpg"
+              },
+              "legend": [
+                "Shoulder line (acromions) and hip line",
+                "Horizontal references for shoulder / hip tilt",
+                "Trunk line (mid-hip \u2192 mid-shoulder) vs vertical: lateral lean"
+              ],
+              "notes": ["feet outside the camera frame: base box not drawn"],
+              "size": [2880, 2640]
+            },
+            {
+              "id": "C3",
+              "name": "Drawing level",
+              "phase": "Draw",
+              "what": "Release-hand path through the draw against horizontal lines at anchor height.",
+              "shot": 1,
+              "status": "ok",
+              "frame": 837,
+              "time_s": 27.872,
+              "files": {
+                "png": "clock_views/03_oclock/png/C3.png",
+                "tif": "clock_views/03_oclock/tif/C3.tif",
+                "preview": "clock_views/03_oclock/preview/C3.jpg"
+              },
+              "legend": [
+                "Release-hand path through the draw (draw onset \u2192 anchor)",
+                "Horizontal line at anchor height",
+                "Highest / lowest level of the draw path (vertical deviation)"
+              ],
+              "notes": [],
+              "size": [2880, 2640]
+            },
+            {
+              "id": "D2",
+              "name": "Knuckle angle at anchor (release hand)",
+              "phase": "Anchor",
+              "what": "Line across the 2nd and 5th knuckles of the release hand against vertical.",
+              "shot": 1,
+              "status": "ok",
+              "frame": 837,
+              "time_s": 27.872,
+              "files": {
+                "png": "clock_views/03_oclock/png/D2.png",
+                "tif": "clock_views/03_oclock/tif/D2.tif",
+                "preview": "clock_views/03_oclock/preview/D2.jpg"
+              },
+              "legend": [
+                "Knuckle line, 2nd \u2192 5th MCP of the release hand",
+                "Vertical reference (grid)",
+                "Knuckle angle vs vertical"
+              ],
+              "notes": [],
+              "size": [2880, 2640]
+            },
+            {
+              "id": "D5",
+              "name": "Draw-force line, elbow height and bow-arm line",
+              "phase": "Full draw",
+              "what": "DFL from pivot through the release point, extended back; forearm line release point \u2192 elbow.",
+              "shot": 1,
+              "status": "ok",
+              "frame": 837,
+              "time_s": 27.872,
+              "files": {
+                "png": "clock_views/03_oclock/png/D5.png",
+                "tif": "clock_views/03_oclock/tif/D5.tif",
+                "preview": "clock_views/03_oclock/preview/D5.jpg"
+              },
+              "legend": [
+                "Draw-force line: pivot \u2192 release point, extended back (est. points)",
+                "Forearm line: release point \u2192 draw elbow",
+                "Angle between DFL and forearm (elbow height)",
+                "Bow-arm line: bow shoulder \u2192 pivot"
+              ],
+              "notes": [],
+              "size": [2880, 2640]
+            },
+            {
+              "id": "D6",
+              "name": "Draw elbow angle (side view)",
+              "phase": "Full draw",
+              "what": "Arrow line extended back against the forearm line from the release point to the elbow.",
+              "shot": 1,
+              "status": "ok",
+              "frame": 837,
+              "time_s": 27.872,
+              "files": {
+                "png": "clock_views/03_oclock/png/D6.png",
+                "tif": "clock_views/03_oclock/tif/D6.tif",
+                "preview": "clock_views/03_oclock/preview/D6.jpg"
+              },
+              "legend": [
+                "Arrow line extended back (detected shaft)",
+                "Forearm line: release point \u2192 draw elbow",
+                "Draw-elbow angle vs arrow line",
+                "Upper arm (shoulder \u2192 elbow): elbow joint angle"
+              ],
+              "notes": [],
+              "size": [2880, 2640]
+            }
+          ]
+        },
+        {
+          "clock": 6,
+          "label": "6 o'clock",
+          "view": "Behind, on the shooting line",
+          "tile": "tile_01",
+          "params": [
+            {
+              "id": "A4",
+              "name": "Head position and trunk lean (behind view)",
+              "phase": "Full draw",
+              "what": "Trunk (hip \u2192 shoulder) and ear against a vertical line from the ankle.",
+              "shot": 1,
+              "status": "ok",
+              "frame": 837,
+              "time_s": 27.872,
+              "files": {
+                "png": "clock_views/06_oclock/png/A4.png",
+                "tif": "clock_views/06_oclock/tif/A4.tif",
+                "preview": "clock_views/06_oclock/preview/A4.jpg"
+              },
+              "legend": [
+                "Vertical line from the ankle (lateral malleolus)",
+                "Trunk line: greater trochanter \u2192 acromion",
+                "Trunk angle to vertical",
+                "Horizontal offset of the ear from the ankle vertical"
+              ],
+              "notes": [],
+              "size": [2880, 2640]
+            },
+            {
+              "id": "A5",
+              "name": "Draw elbow vs body centre and spinal arch",
+              "phase": "Full draw",
+              "what": "Shoulder \u2192 elbow line against the vertical body line; back contour vs its chord shows lumbar arching.",
+              "shot": 1,
+              "status": "ok",
+              "frame": 837,
+              "time_s": 27.872,
+              "files": {
+                "png": "clock_views/06_oclock/png/A5.png",
+                "tif": "clock_views/06_oclock/tif/A5.tif",
+                "preview": "clock_views/06_oclock/preview/A5.jpg"
+              },
+              "legend": [
+                "Vertical body centre line",
+                "Draw shoulder \u2192 elbow",
+                "Elbow vs body centre angle",
+                "Back contour, upper back \u2192 pelvis (segmentation)",
+                "Chord of the back contour: depth of the lumbar arch"
+              ],
+              "notes": [],
+              "size": [2880, 2640]
+            },
+            {
+              "id": "E1",
+              "name": "Dynamic release \u2014 elbow movement",
+              "phase": "Release",
+              "what": "Draw-elbow path and upper-arm position at full draw vs end of follow-through.",
+              "shot": 1,
+              "status": "ok",
+              "frame": 865,
+              "time_s": 28.805,
+              "files": {
+                "png": "clock_views/06_oclock/png/E1.png",
+                "tif": "clock_views/06_oclock/tif/E1.tif",
+                "preview": "clock_views/06_oclock/preview/E1.jpg"
+              },
+              "legend": [
+                "Shoulder \u2192 elbow at full draw (frame 837)",
+                "Shoulder \u2192 elbow at end of follow-through (frame 865)",
+                "Angular displacement of the draw elbow",
+                "Elbow path through release"
+              ],
+              "notes": [],
+              "size": [2880, 2640]
+            },
+            {
+              "id": "E5",
+              "name": "Body sway across shot phases",
+              "phase": "Set-up \u2192 release",
+              "what": "Body line ankle \u2192 ear at each phase against the ground line; head path.",
+              "shot": 1,
+              "status": "ok",
+              "frame": 838,
+              "time_s": 27.905,
+              "files": {
+                "png": "clock_views/06_oclock/png/E5.png",
+                "tif": "clock_views/06_oclock/tif/E5.tif",
+                "preview": "clock_views/06_oclock/preview/E5.jpg"
+              },
+              "legend": [
+                "Body line ankle \u2192 ear at set-up (frame 99)",
+                "Body line ankle \u2192 ear at draw (frame 225)",
+                "Body line ankle \u2192 ear at anchor (frame 469)",
+                "Body line ankle \u2192 ear at release (frame 838)",
+                "Ground line",
+                "Head path (ear), first phase \u2192 end of follow-through"
+              ],
+              "notes": [],
+              "size": [2880, 2640]
+            },
+            {
+              "id": "E6",
+              "name": "Follow-through position",
+              "phase": "Follow-through",
+              "what": "Draw upper arm at full draw vs final position; bow-hand drop.",
+              "shot": 1,
+              "status": "ok",
+              "frame": 865,
+              "time_s": 28.805,
+              "files": {
+                "png": "clock_views/06_oclock/png/E6.png",
+                "tif": "clock_views/06_oclock/tif/E6.tif",
+                "preview": "clock_views/06_oclock/preview/E6.jpg"
+              },
+              "legend": [
+                "Draw arm at full draw (frame 837)",
+                "Draw arm at the finish (frame 865)",
+                "Angle change of the draw upper arm (rear view)",
+                "Bow arm at the finish; arrow = bow-hand drop from full draw"
+              ],
+              "notes": [],
+              "size": [2880, 2640]
+            }
+          ]
+        },
+        {
+          "clock": 9,
+          "label": "9 o'clock",
+          "view": "Archer's back",
+          "tile": "tile_10",
+          "params": [
+            {
+              "id": "A6",
+              "name": "Upper-body lean and back posture",
+              "phase": "Full draw",
+              "what": "Spine (C7 \u2192 sacrum) against vertical; shoulder line vs pelvis line.",
+              "shot": 1,
+              "status": "ok",
+              "frame": 837,
+              "time_s": 27.872,
+              "files": {
+                "png": "clock_views/09_oclock/png/A6.png",
+                "tif": "clock_views/09_oclock/tif/A6.tif",
+                "preview": "clock_views/09_oclock/preview/A6.jpg"
+              },
+              "legend": [
+                "Spine line C7 \u2192 sacrum (shoulder / hip midpoints, est.)",
+                "Vertical reference",
+                "Trunk lateral lean",
+                "Shoulder line (acromions) and pelvis line: parallel?"
+              ],
+              "notes": [],
+              "size": [2880, 2640]
+            }
+          ]
+        },
+        {
+          "clock": 12,
+          "label": "12 o'clock",
+          "view": "High / overhead camera",
+          "tile": "tile_11",
+          "params": [
+            {
+              "id": "C2",
+              "name": "Dynamic set-up to full draw (4 phases)",
+              "phase": "Set \u2192 set-up \u2192 draw \u2192 full draw",
+              "what": "Joint lines at set, set-up, draw and full draw: shoulder line, bow arm, draw arm, line of force.",
+              "shot": 1,
+              "status": "ok",
+              "frame": 837,
+              "time_s": 27.872,
+              "files": {
+                "png": "clock_views/12_oclock/png/C2.png",
+                "tif": "clock_views/12_oclock/tif/C2.tif",
+                "preview": "clock_views/12_oclock/preview/C2.jpg"
+              },
+              "legend": [
+                "Shoulder line",
+                "Bow arm: shoulder \u2192 pivot",
+                "Draw arm: shoulder \u2192 elbow",
+                "Draw forearm: elbow \u2192 wrist",
+                "Line of force: pivot \u2192 release hand, extended back"
+              ],
+              "notes": [
+                "Set not observed in this clip",
+                "high oblique camera: angles are perspective-distorted"
+              ],
+              "size": [2880, 2640]
+            },
+            {
+              "id": "D7",
+              "name": "Overhead alignment \u2014 line of force ('barrel of the gun')",
+              "phase": "Full draw",
+              "what": "Lines A\u2013E: bow arm, shoulder line, line of force (pivot \u2192 release hand), upper arm, forearm.",
+              "shot": 1,
+              "status": "ok",
+              "frame": 837,
+              "time_s": 27.872,
+              "files": {
+                "png": "clock_views/12_oclock/png/D7.png",
+                "tif": "clock_views/12_oclock/tif/D7.tif",
+                "preview": "clock_views/12_oclock/preview/D7.jpg"
+              },
+              "legend": [
+                "A  Bow arm: bow shoulder \u2192 pivot",
+                "B  Shoulder line",
+                "C  Line of force: pivot \u2192 release hand, extended back",
+                "D  Draw shoulder \u2192 elbow",
+                "E  Elbow \u2192 wrist (forearm)"
+              ],
+              "notes": [
+                "high oblique camera (not straight down): horizontal-plane angles are perspective-distorted"
+              ],
+              "size": [2880, 2640]
+            },
+            {
+              "id": "E6",
+              "name": "Follow-through position",
+              "phase": "Follow-through",
+              "what": "Draw upper arm at full draw vs final position; bow-hand drop.",
+              "shot": 1,
+              "status": "ok",
+              "frame": 865,
+              "time_s": 28.805,
+              "files": {
+                "png": "clock_views/12_oclock/png/E6.png",
+                "tif": "clock_views/12_oclock/tif/E6.tif",
+                "preview": "clock_views/12_oclock/preview/E6.jpg"
+              },
+              "legend": [
+                "Draw arm at full draw (frame 837)",
+                "Draw arm at the finish (frame 865)",
+                "Angle change of the draw upper arm (overhead view)",
+                "Bow arm at the finish; arrow = bow-hand drop from full draw"
+              ],
+              "notes": [],
+              "size": [2880, 2640]
+            }
+          ]
+        }
+      ],
+      "camera_notes": {}
+    }
+  }
+}

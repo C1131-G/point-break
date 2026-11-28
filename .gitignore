@@ -17,3 +17,21 @@ todos.json
 
 # typescript
 *.tsbuildinfo
+
+# Electron output
+apps/desktop/renderer
+apps/desktop/out
+apps/desktop/node_modules
+desktop/renderer
+desktop/out
+desktop/node_modules
+desktop/engine/
+backend/.venv/
+backend/data/
+backend/test-*/
+backend/build/
+backend/dist/
+backend/__pycache__/
+backend/phasekit/__pycache__/
+backend/server/__pycache__/
+apps/web/public/demo/files/

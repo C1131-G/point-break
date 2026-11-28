@@ -1,0 +1,12 @@
+# Python 3.9-3.12 (MediaPipe 0.10.14 has no wheels for newer Pythons / Intel macOS beyond this)
+mediapipe==0.10.14
+opencv-python
+numpy
+scipy
+pandas
+matplotlib
+imageio-ffmpeg
+# web backend
+fastapi
+uvicorn[standard]
+python-multipart
