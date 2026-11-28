@@ -34,7 +34,7 @@ To make an update available, increase the version in `desktop/package.json`, reb
 
 ## Python engine
 
-`backend/phasekit/` contains the analysis pipeline from `archery_phase`. `backend/server/` exposes the original FastAPI job and result API. `backend/run_server.py` starts it on the local loopback address. Electron starts the engine, stores new analyses in its user data directory, and forwards requests from the app through its local server. Processing runs in a background worker and reanalysis reuses saved pose and motion caches. The Windows installer includes a standalone Python engine and the required pose and detection models.
+`backend/phasekit/` contains the analysis pipeline from `archery_phase`. `backend/server/` exposes the original FastAPI job and result API. `backend/run_server.py` starts it on the local loopback address. Electron starts the engine, stores new analyses in its user data directory, and forwards requests from the app through its local server. Up to two recordings process together by default; extra recordings wait in the queue. You can select several videos in the library upload form. Reanalysis reuses saved pose and motion caches. Set `ARCHERY_MAX_JOBS=1` to process one recording at a time, or `ARCHERY_POSE_WORKERS` to tune pose processes per job. The Windows installer includes a standalone Python engine and the required pose and detection models. See [the video performance audit](docs/video-performance-audit.md) for measured timings and limits.
 
 ## Refresh the bundled demo
 

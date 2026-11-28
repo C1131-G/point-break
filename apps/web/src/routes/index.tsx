@@ -21,6 +21,8 @@ const Library = () => {
   const [live, setLive] = useState<AnalysisSummary[]>([]);
   const [available, setAvailable] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploaded, setUploaded] = useState<string | null>(null);
+  const [selectedCount, setSelectedCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   useEffect(() => {
@@ -47,14 +49,63 @@ const Library = () => {
   }, []);
   const upload = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const formElement = event.currentTarget;
     setUploading(true);
     setError(null);
+    setUploaded(null);
     try {
-      const result = await uploadAnalysis(new FormData(event.currentTarget));
-      await navigate({
-        to: "/analyses/$analysisId",
-        params: { analysisId: result.id },
-      });
+      const form = new FormData(formElement);
+      const files = form
+        .getAll("file")
+        .filter(
+          (value): value is File => value instanceof File && value.size > 0
+        );
+      const name = String(form.get("name") ?? "").trim();
+      const drawHand = String(form.get("draw_hand") ?? "");
+      const submitted: AnalysisSummary[] = [];
+      const failures: string[] = [];
+      const uploadBatch = async (start: number): Promise<void> => {
+        if (start >= files.length) {
+          return;
+        }
+        const batch = files.slice(start, start + 2);
+        const results = await Promise.allSettled(
+          batch.map((file) => {
+            const uploadForm = new FormData();
+            uploadForm.set("file", file);
+            uploadForm.set("name", files.length === 1 ? name : "");
+            uploadForm.set("draw_hand", drawHand);
+            return uploadAnalysis(uploadForm);
+          })
+        );
+        for (const [offset, result] of results.entries()) {
+          if (result.status === "fulfilled") {
+            submitted.push(result.value);
+          } else {
+            failures.push(
+              `${batch[offset]?.name ?? "Recording"}: ${result.reason instanceof Error ? result.reason.message : "Upload failed"}`
+            );
+          }
+        }
+        await uploadBatch(start + 2);
+      };
+      await uploadBatch(0);
+      if (failures.length > 0) {
+        setError(failures.join(" "));
+      }
+      if (submitted.length === 1 && files.length === 1) {
+        await navigate({
+          to: "/analyses/$analysisId",
+          params: { analysisId: submitted[0].id },
+        });
+      } else if (submitted.length > 0) {
+        setLive(await listLiveAnalyses());
+        setUploaded(
+          `${submitted.length} recording${submitted.length === 1 ? "" : "s"} added to the analysis queue.`
+        );
+        formElement.reset();
+        setSelectedCount(0);
+      }
     } catch (error_) {
       setError(error_ instanceof Error ? error_.message : "Upload failed.");
     } finally {
@@ -70,6 +121,13 @@ const Library = () => {
       setError(error_ instanceof Error ? error_.message : "Delete failed.");
     }
   };
+
+  let uploadLabel = "Upload and analyse";
+  if (uploading) {
+    uploadLabel = "Uploading…";
+  } else if (selectedCount > 1) {
+    uploadLabel = `Upload ${selectedCount} recordings`;
+  }
 
   return (
     <div className="space-y-8">
@@ -178,7 +236,8 @@ const Library = () => {
             onSubmit={(event) => void upload(event)}
           >
             <label className="text-sm font-medium">
-              Recording name
+              Recording name{" "}
+              {selectedCount > 1 && "(used for one recording only)"}
               <input
                 className="border-input bg-background mt-2 w-full rounded-md border px-3 py-2"
                 name="name"
@@ -202,13 +261,17 @@ const Library = () => {
                 accept=".mp4,.mov,.avi,.mkv,.m4v"
                 className="border-input bg-background mt-2 w-full rounded-md border px-3 py-2"
                 name="file"
+                multiple
+                onChange={(event) =>
+                  setSelectedCount(event.currentTarget.files?.length ?? 0)
+                }
                 required
                 type="file"
               />
             </label>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
               <Button disabled={!available || uploading} type="submit">
-                {uploading ? "Uploading…" : "Upload and analyse"}
+                {uploadLabel}
               </Button>
               {!available && (
                 <span className="text-muted-foreground text-sm">
@@ -220,6 +283,14 @@ const Library = () => {
           {Boolean(error) && (
             <p aria-live="polite" className="text-destructive mt-3 text-sm">
               {error}
+            </p>
+          )}
+          {uploaded && (
+            <p
+              aria-live="polite"
+              className="text-muted-foreground mt-3 text-sm"
+            >
+              {uploaded}
             </p>
           )}
         </CardContent>

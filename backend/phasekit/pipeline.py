@@ -40,7 +40,8 @@ def _stage(progress, lo, hi, msg):
     return f
 
 
-def analyze(path, out_dir, rules=None, roles=None, draw_hand=None, make_video=True, progress=None, log=print):
+def analyze(path, out_dir, rules=None, roles=None, draw_hand=None, make_video=True, progress=None, log=print,
+            pose_workers=None):
     """Analyse one video into out_dir. Returns the phases report (also written to phases.json).
 
     roles: optional {view name: role} override of the auto-detected camera roles.
@@ -70,7 +71,7 @@ def analyze(path, out_dir, rules=None, roles=None, draw_hand=None, make_video=Tr
 
     # ---- 2. Pose -----------------------------------------------------------------------
     st = _stage(progress, 0.04, 0.74, "Tracking body pose in every camera view")
-    poses = posemod.extract(path, rig, cache=P("pose.npz"), progress=st)
+    poses = posemod.extract(path, rig, cache=P("pose.npz"), progress=st, workers=pose_workers)
     n = min(len(a) for a in poses.values())
     poses = {k: a[:n] for k, a in poses.items()}
     tracked = {k: round(float(np.isfinite(a[:, 0, 0]).mean()), 3) for k, a in poses.items()}

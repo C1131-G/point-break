@@ -3,9 +3,9 @@
 Run (from the project root):
     .venv/bin/uvicorn server.main:app --port 8000
 
-Analyses live in data/analyses/<id>/ (meta.json + the pipeline outputs). Jobs run one at a
-time in a background thread; the pipeline itself fans pose inference out over one process
-per camera view. The built React app (web/dist) is served at / when present.
+Analyses live in data/analyses/<id>/ (meta.json + the pipeline outputs). A bounded number
+of background workers process jobs concurrently, and each job uses a bounded pose pool.
+The built React app (web/dist) is served at / when present.
 """
 import json
 import os
@@ -45,7 +45,10 @@ async def require_local_token(request, call_next):
             return JSONResponse({"detail": "invalid local API token"}, status_code=403)
     return await call_next(request)
 _jobs: "queue.Queue[str]" = queue.Queue()
-_lock = threading.Lock()
+_lock = threading.RLock()
+MAX_CONCURRENT_JOBS = max(1, min(4, int(os.environ.get("ARCHERY_MAX_JOBS", "2"))))
+POSE_WORKERS_PER_JOB = max(1, min(4, int(os.environ.get(
+    "ARCHERY_POSE_WORKERS", str(max(1, (os.cpu_count() or 4) // (2 * MAX_CONCURRENT_JOBS)))))))
 ALLOWED_FILES = re.compile(r"^(labeled\.mp4|phases\.json|frames\.csv|timeline\.png|layout\.json|preview\.jpg|"
                            r"thumbs/s\d+_\d\.jpg|clock_views/\d\d_oclock/(png|tif|preview)/[A-E]\d(_s\d+)?\.(png|tif|jpg))$")
 CLOCK_FILE = re.compile(r"^clock_views/(\d\d)_oclock/(png|tif)/([A-E]\d(?:_s\d+)?)\.(png|tif)$")
@@ -76,10 +79,11 @@ def _save_meta(m):
 
 
 def _update(aid, **kw):
-    m = _meta(aid)
-    m.update(kw)
-    _save_meta(m)
-    return m
+    with _lock:
+        m = _meta(aid)
+        m.update(kw)
+        _save_meta(m)
+        return m
 
 
 def _source(m):
@@ -149,6 +153,7 @@ def _run(aid):
             _preview(src, os.path.join(d, "preview.jpg"))
         opts = m.get("options") or {}
         analyze(src, d, Rules(), roles=opts.get("roles"), draw_hand=opts.get("draw_hand"), progress=progress,
+                pose_workers=POSE_WORKERS_PER_JOB,
                 log=lambda s: print(f"[{aid}] {s}", flush=True))
         _update(aid, status="done", progress=1.0, stage="Complete", finished=time.time())
     except Exception as e:
@@ -162,6 +167,11 @@ def _worker():
         try:
             if os.path.isdir(os.path.join(DATA, aid)):
                 _run(aid)
+        except FileNotFoundError:
+            # A queued analysis may be deleted before a worker claims it.
+            pass
+        except Exception:
+            traceback.print_exc()
         finally:
             _jobs.task_done()
 
@@ -176,13 +186,15 @@ def _startup():
             if m["status"] in ("queued", "running"):
                 _update(aid, status="queued", stage="Waiting in queue")
                 _jobs.put(aid)
-    threading.Thread(target=_worker, daemon=True).start()
+    for index in range(MAX_CONCURRENT_JOBS):
+        threading.Thread(target=_worker, name=f"analysis-worker-{index + 1}", daemon=True).start()
 
 
 # ---- API -----------------------------------------------------------------------------------
 @app.get("/api/config")
 def config():
     return dict(steps=STEPS, macro=MACRO, colors=step_colors_hex(), roles=ROLES,
+                max_concurrent_jobs=MAX_CONCURRENT_JOBS,
                 confidence_note="High: sharp multi-view kinematic event. Low: inferred from hand activity.")
 
 
@@ -226,7 +238,9 @@ def get_analysis(aid: str):
         p = os.path.join(d, f)
         if os.path.exists(p):
             m[key] = json.load(open(p))
-    m["queue_position"] = list(_jobs.queue).index(aid) + 1 if aid in list(_jobs.queue) else 0
+    with _jobs.mutex:
+        queued = list(_jobs.queue)
+    m["queue_position"] = queued.index(aid) + 1 if aid in queued else 0
     return m
 
 
@@ -247,25 +261,27 @@ class Reanalyze(BaseModel):
 
 @app.post("/api/analyses/{aid}/reanalyze")
 def reanalyze(aid: str, body: Reanalyze):
-    m = _meta(aid)
-    if m["status"] in ("queued", "running"):
-        raise HTTPException(409, "This analysis is already in progress.")
-    if body.roles and any(r not in ROLES for r in body.roles.values()):
-        raise HTTPException(400, f"roles must be one of {ROLES}")
-    m["options"] = dict(roles=body.roles, draw_hand=body.draw_hand if body.draw_hand in ("R", "L") else None)
-    m.update(status="queued", progress=0.0, stage="Waiting in queue", error=None)
-    _save_meta(m)
-    _jobs.put(aid)
-    return m
+    with _lock:
+        m = _meta(aid)
+        if m["status"] in ("queued", "running"):
+            raise HTTPException(409, "This analysis is already in progress.")
+        if body.roles and any(r not in ROLES for r in body.roles.values()):
+            raise HTTPException(400, f"roles must be one of {ROLES}")
+        m["options"] = dict(roles=body.roles, draw_hand=body.draw_hand if body.draw_hand in ("R", "L") else None)
+        m.update(status="queued", progress=0.0, stage="Waiting in queue", error=None)
+        _save_meta(m)
+        _jobs.put(aid)
+        return m
 
 
 @app.delete("/api/analyses/{aid}")
 def delete(aid: str):
-    m = _meta(aid)
-    if m["status"] == "running":
-        raise HTTPException(409, "Cannot delete an analysis while it is running.")
-    shutil.rmtree(_dir(aid))
-    return dict(deleted=aid)
+    with _lock:
+        m = _meta(aid)
+        if m["status"] == "running":
+            raise HTTPException(409, "Cannot delete an analysis while it is running.")
+        shutil.rmtree(_dir(aid))
+        return dict(deleted=aid)
 
 
 @app.get("/api/analyses/{aid}/files/{path:path}")

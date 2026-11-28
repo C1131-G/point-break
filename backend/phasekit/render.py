@@ -1,6 +1,8 @@
 """Annotated video and timeline plot."""
 import cv2
 import numpy as np
+import os
+import subprocess
 
 from .config import STEPS, MACRO, COLORS
 from .pose import tiles
@@ -53,7 +55,6 @@ def render_media(path, out_video, thumbs_dir, rig, poses, labels, signals, fps, 
     keyframes: {name: frame index}; for each, the front-role tile (with skeleton) is saved as
     thumbs_dir/<name>.jpg so the web viewer can show one still per detected step.
     """
-    import os
     keyframes = keyframes or {}
     want = {}
     for k, f in keyframes.items():
@@ -69,8 +70,21 @@ def render_media(path, out_video, thumbs_dir, rig, poses, labels, signals, fps, 
     oh, ow = int(H * scale) // 2 * 2, int(W * scale) // 2 * 2
     bar_h, panel_h, ban_h = 48, 84, 64
     writer = None
+    encoder = None
     if out_video:
-        writer = cv2.VideoWriter(out_video + ".tmp.mp4", cv2.VideoWriter_fourcc(*"mp4v"), fps, (ow, oh + bar_h + panel_h))
+        try:
+            import imageio_ffmpeg
+
+            encoder = subprocess.Popen(
+                [imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "rawvideo",
+                 "-pix_fmt", "bgr24", "-s:v", f"{ow}x{oh + bar_h + panel_h}", "-r", str(fps),
+                 "-i", "-", "-an", "-c:v", "libx264", "-crf", "24", "-preset", "fast",
+                 "-pix_fmt", "yuv420p", "-movflags", "+faststart", out_video + ".tmp.mp4"],
+                stdin=subprocess.PIPE, stderr=subprocess.PIPE,
+            )
+        except (ImportError, OSError):
+            writer = cv2.VideoWriter(out_video + ".tmp.mp4", cv2.VideoWriter_fourcc(*"mp4v"),
+                                     fps, (ow, oh + bar_h + panel_h))
     strip = timeline_strip(labels, ow - 32, 20)
     dw = 16 if draw_side == "R" else 15
     bw = 15 if draw_side == "R" else 16
@@ -78,7 +92,7 @@ def render_media(path, out_video, thumbs_dir, rig, poses, labels, signals, fps, 
     last = max(want) if want else -1
     i = 0
     while ok and i < n:
-        if writer is None and i > last:
+        if writer is None and encoder is None and i > last:
             break
         _draw_pose(frame, rig, poses, i, dw, bw, th, tw, roles)
         if i in want and thumbs_dir:
@@ -87,7 +101,7 @@ def render_media(path, out_video, thumbs_dir, rig, poses, labels, signals, fps, 
             tile = cv2.resize(tile, (720, int(720 * th / tw)), interpolation=cv2.INTER_AREA)
             for k in want[i]:
                 cv2.imwrite(os.path.join(thumbs_dir, f"{k}.jpg"), tile, [cv2.IMWRITE_JPEG_QUALITY, 85])
-        if writer is not None:
+        if writer is not None or encoder is not None:
             img = cv2.resize(frame, (ow, oh), interpolation=cv2.INTER_AREA)
             step = labels[i]
             col = COLORS[step]
@@ -119,13 +133,23 @@ def render_media(path, out_video, thumbs_dir, rig, poses, labels, signals, fps, 
                     frac = float(np.clip(v / vmax, 0, 1))
                     cv2.rectangle(panel, (x0, 38), (x0 + int((cw - 24) * frac), 48), col, -1)
                     _text(panel, fmt.format(v), (x0, 72), 0.55, (30, 30, 30), 1)
-            writer.write(np.vstack([img, bar, panel]))
+            output_frame = np.vstack([img, bar, panel])
+            if encoder is not None:
+                encoder.stdin.write(output_frame.tobytes())
+            else:
+                writer.write(output_frame)
         ok, frame = cap.read()
         i += 1
         if progress and i % 25 == 0:
-            progress(i / (n if writer is not None else max(last, 1)))
+            progress(i / (n if writer is not None or encoder is not None else max(last, 1)))
     cap.release()
-    if writer is not None:
+    if encoder is not None:
+        encoder.stdin.close()
+        error = encoder.stderr.read().decode("utf-8", errors="replace")
+        if encoder.wait() != 0:
+            raise RuntimeError(f"H.264 encode failed: {error.strip()}")
+        os.replace(out_video + ".tmp.mp4", out_video)
+    elif writer is not None:
         writer.release()
         _to_h264(out_video + ".tmp.mp4", out_video)
 
