@@ -33,6 +33,8 @@ const args = [
   path.join(backend, "build"),
   "--paths",
   backend,
+  "--python-option",
+  "X utf8",
   "--hidden-import",
   "server.main",
   "--collect-all",

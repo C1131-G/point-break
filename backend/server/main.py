@@ -26,6 +26,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from phasekit.config import STEPS, MACRO, Rules
+from phasekit.fsutil import imwrite, read_json, video_capture
 from phasekit.layout import ROLES
 from phasekit.pipeline import analyze, step_colors_hex
 
@@ -65,15 +66,14 @@ def _dir(aid):
 
 
 def _meta(aid):
-    with open(os.path.join(_dir(aid), "meta.json")) as f:
-        return json.load(f)
+    return read_json(os.path.join(_dir(aid), "meta.json"))
 
 
 def _save_meta(m):
     d = os.path.join(DATA, m["id"])
     tmp = os.path.join(d, "meta.json.tmp")
     with _lock:
-        with open(tmp, "w") as f:
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(m, f, indent=2)
         os.replace(tmp, os.path.join(d, "meta.json"))
 
@@ -99,7 +99,7 @@ def _summary(m):
     out = dict(m)
     p = os.path.join(d, "phases.json")
     if m["status"] == "done" and os.path.exists(p):
-        r = json.load(open(p))
+        r = read_json(p)
         out["duration_s"] = r.get("duration_s")
         out["shots"] = len(r["shots"])
         out["draw_hand"] = r.get("draw_hand")
@@ -129,12 +129,12 @@ def create_analysis(name, source_path, draw_hand=None, copy_from=None, queue_job
 # ---- worker --------------------------------------------------------------------------------
 def _preview(src, out):
     """Middle frame of the mosaic, for the camera-layout panel."""
-    cap = cv2.VideoCapture(src)
+    cap = video_capture(src)
     cap.set(cv2.CAP_PROP_POS_FRAMES, int(cap.get(cv2.CAP_PROP_FRAME_COUNT) * 0.6))
     ok, fr = cap.read()
     cap.release()
     if ok:
-        cv2.imwrite(out, cv2.resize(fr, (1152, int(1152 * fr.shape[0] / fr.shape[1]))), [cv2.IMWRITE_JPEG_QUALITY, 82])
+        imwrite(out, cv2.resize(fr, (1152, int(1152 * fr.shape[0] / fr.shape[1]))), [cv2.IMWRITE_JPEG_QUALITY, 82])
 
 
 def _run(aid):
@@ -182,7 +182,7 @@ def _startup():
     for aid in sorted(os.listdir(DATA)):
         p = os.path.join(DATA, aid, "meta.json")
         if os.path.exists(p):
-            m = json.load(open(p))
+            m = read_json(p)
             if m["status"] in ("queued", "running"):
                 _update(aid, status="queued", stage="Waiting in queue")
                 _jobs.put(aid)
@@ -204,7 +204,7 @@ def list_analyses():
     for aid in os.listdir(DATA):
         p = os.path.join(DATA, aid, "meta.json")
         if os.path.exists(p):
-            out.append(_summary(json.load(open(p))))
+            out.append(_summary(read_json(p)))
     return sorted(out, key=lambda m: m["created"], reverse=True)
 
 
@@ -216,7 +216,7 @@ async def upload(file: UploadFile = File(...), name: str = Form(""), draw_hand: 
     with open(aid_tmp, "wb") as f:
         while chunk := await file.read(8 << 20):
             f.write(chunk)
-    cap = cv2.VideoCapture(aid_tmp)
+    cap = video_capture(aid_tmp)
     ok = cap.isOpened() and cap.get(cv2.CAP_PROP_FRAME_COUNT) > 30
     cap.release()
     if not ok:
@@ -237,7 +237,7 @@ def get_analysis(aid: str):
     for key, f in (("report", "phases.json"), ("layout", "layout.json"), ("clock_views", "clock_views/manifest.json")):
         p = os.path.join(d, f)
         if os.path.exists(p):
-            m[key] = json.load(open(p))
+            m[key] = read_json(p)
     with _jobs.mutex:
         queued = list(_jobs.queue)
     m["queue_position"] = queued.index(aid) + 1 if aid in queued else 0

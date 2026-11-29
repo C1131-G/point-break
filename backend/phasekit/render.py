@@ -5,6 +5,7 @@ import os
 import subprocess
 
 from .config import STEPS, MACRO, COLORS
+from .fsutil import cv_path, imwrite, video_capture
 from .pose import tiles
 
 SKELETON = [(11, 12), (11, 13), (13, 15), (12, 14), (14, 16), (11, 23), (12, 24), (23, 24), (0, 11), (0, 12)]
@@ -63,7 +64,7 @@ def render_media(path, out_video, thumbs_dir, rig, poses, labels, signals, fps, 
         os.makedirs(thumbs_dir, exist_ok=True)
     roles = {v.name: v.role for v in rig.views}
     thumb_view = next((v for v in rig.views if v.role == "front"), rig.views[0])
-    cap = cv2.VideoCapture(path)
+    cap = video_capture(path)
     ok, frame = cap.read()
     H, W = frame.shape[:2]
     th, tw = H // rig.rows, W // rig.cols
@@ -83,7 +84,7 @@ def render_media(path, out_video, thumbs_dir, rig, poses, labels, signals, fps, 
                 stdin=subprocess.PIPE, stderr=subprocess.PIPE,
             )
         except (ImportError, OSError):
-            writer = cv2.VideoWriter(out_video + ".tmp.mp4", cv2.VideoWriter_fourcc(*"mp4v"),
+            writer = cv2.VideoWriter(cv_path(out_video + ".tmp.mp4"), cv2.VideoWriter_fourcc(*"mp4v"),
                                      fps, (ow, oh + bar_h + panel_h))
     strip = timeline_strip(labels, ow - 32, 20)
     dw = 16 if draw_side == "R" else 15
@@ -100,7 +101,7 @@ def render_media(path, out_video, thumbs_dir, rig, poses, labels, signals, fps, 
             tile = frame[r * th:(r + 1) * th, c * tw:(c + 1) * tw]
             tile = cv2.resize(tile, (720, int(720 * th / tw)), interpolation=cv2.INTER_AREA)
             for k in want[i]:
-                cv2.imwrite(os.path.join(thumbs_dir, f"{k}.jpg"), tile, [cv2.IMWRITE_JPEG_QUALITY, 85])
+                imwrite(os.path.join(thumbs_dir, f"{k}.jpg"), tile, [cv2.IMWRITE_JPEG_QUALITY, 85])
         if writer is not None or encoder is not None:
             img = cv2.resize(frame, (ow, oh), interpolation=cv2.INTER_AREA)
             step = labels[i]

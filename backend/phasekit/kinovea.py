@@ -31,6 +31,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy.signal import savgol_filter
 
 from . import signals as sigmod
+from .fsutil import imwrite, read_json, video_capture, write_json
 
 # ---- guide content ---------------------------------------------------------------------------
 CLOCKS = {
@@ -180,7 +181,7 @@ def assign_clocks(rig, bodies, draw, f_ref, trust_roles=False):
 # ---- frame access ----------------------------------------------------------------------------
 class Frames:
     def __init__(self, path, rig):
-        self.cap = cv2.VideoCapture(path)
+        self.cap = video_capture(path)
         self.rig = rig
         self.cache = {}
 
@@ -1000,18 +1001,17 @@ def render_clock_views(path, out_dir, rig, poses, report, draw_speed=None, trust
                 stem = pid if len(report["shots"]) == 1 else f"{pid}_s{shot['shot']}"
                 rel = {ext: f"clock_views/{clock:02d}_oclock/{ext}/{stem}.{ext if ext != 'preview' else 'jpg'}"
                        for ext in ("png", "tif", "preview")}
-                cv2.imwrite(os.path.join(out_dir, rel["png"]), page, [cv2.IMWRITE_PNG_COMPRESSION, 6])
-                cv2.imwrite(os.path.join(out_dir, rel["tif"]), page,
+                imwrite(os.path.join(out_dir, rel["png"]), page, [cv2.IMWRITE_PNG_COMPRESSION, 6])
+                imwrite(os.path.join(out_dir, rel["tif"]), page,
                             [cv2.IMWRITE_TIFF_COMPRESSION, 5, cv2.IMWRITE_TIFF_RESUNIT, 2,
                              cv2.IMWRITE_TIFF_XDPI, 300, cv2.IMWRITE_TIFF_YDPI, 300])
                 prev = cv2.resize(page, (1440, int(1440 * page.shape[0] / page.shape[1])), interpolation=cv2.INTER_AREA)
-                cv2.imwrite(os.path.join(out_dir, rel["preview"]), prev, [cv2.IMWRITE_JPEG_QUALITY, 88])
+                imwrite(os.path.join(out_dir, rel["preview"]), prev, [cv2.IMWRITE_JPEG_QUALITY, 88])
                 item.update(status="ok", frame=int(frame), time_s=round(frame / fps, 3), files=rel,
                             legend=[t for _, _, t in legend], notes=notes, size=[page.shape[1], page.shape[0]])
                 entry["params"].append(item)
     frames.close()
-    with open(os.path.join(root, "manifest.json"), "w") as fh:
-        json.dump(manifest, fh, indent=2)
+    write_json(os.path.join(root, "manifest.json"), manifest)
     return manifest
 
 
@@ -1025,9 +1025,9 @@ def main():
     ap.add_argument("video")
     ap.add_argument("--only", help="comma-separated parameter IDs to render (debug)")
     a = ap.parse_args()
-    lay = json.load(open(os.path.join(a.out_dir, "layout.json")))
+    lay = read_json(os.path.join(a.out_dir, "layout.json"))
     rig = rig_from_json(lay["rig"])
-    report = json.load(open(os.path.join(a.out_dir, "phases.json")))
+    report = read_json(os.path.join(a.out_dir, "phases.json"))
     poses = dict(np.load(os.path.join(a.out_dir, "pose.npz")))
     poses.pop("_rois", None)
     sp = pd.read_csv(os.path.join(a.out_dir, "frames.csv"))["draw_hand_speed_sw_s"].to_numpy()

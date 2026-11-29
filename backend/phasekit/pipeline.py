@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from .config import STEPS, MACRO, COLORS, Rig, View, Rules
+from .fsutil import read_json, write_json
 from . import layout as layoutmod, pose as posemod, signals as sigmod, segment, render, motion, kinovea
 
 SIGNAL_COLUMNS = {"draw_len_s": "draw_length_sw", "hand_face_s": "draw_hand_face_sw", "bow_elev_s": "bow_arm_elev_deg",
@@ -57,14 +58,14 @@ def analyze(path, out_dir, rules=None, roles=None, draw_hand=None, make_video=Tr
     # ---- 1. Camera layout ---------------------------------------------------------------
     st = _stage(progress, 0.0, 0.04, "Detecting camera views and archer position")
     if os.path.exists(P("layout.json")):
-        lay = json.load(open(P("layout.json")))
+        lay = read_json(P("layout.json"))
     else:
         rig, rep = layoutmod.detect(path, log=log)
         lay = dict(rig=rig_to_json(rig), detected={v.name: v.role for v in rig.views}, report=rep)
     if roles:
         for v in lay["rig"]["views"]:
             v["role"] = roles.get(v["name"], v["role"])
-    json.dump(lay, open(P("layout.json"), "w"), indent=2)
+    write_json(P("layout.json"), lay)
     rig = rig_from_json(lay["rig"])
     role_of = {v.name: v.role for v in rig.views}
     st(1)
@@ -133,9 +134,8 @@ def analyze(path, out_dir, rules=None, roles=None, draw_hand=None, make_video=Tr
                            macro_phase=[MACRO[l] for l in labels]))
     for k, col in SIGNAL_COLUMNS.items():
         df[col] = np.round(S[k][:n], 4)
-    df.to_csv(P("frames.csv"), index=False)
-    with open(P("phases.json"), "w") as f:
-        json.dump(report, f, indent=2)
+    df.to_csv(P("frames.csv"), index=False, encoding="utf-8")
+    write_json(P("phases.json"), report)
     render.plot_timeline(S, labels, all_events, fps, P("timeline.png"),
                          title=f"{os.path.splitext(report['video'])[0]} — archery shot phases")
 
@@ -156,8 +156,7 @@ def analyze(path, out_dir, rules=None, roles=None, draw_hand=None, make_video=Tr
     man = kinovea.render_clock_views(path, out_dir, rig, poses, report, draw_speed=S["draw_speed_s"],
                                      trust_roles=bool(roles), progress=st, log=log)
     report["clock_views"] = {c["clock"]: c["tile"] for c in man["clocks"]}
-    with open(P("phases.json"), "w") as f:
-        json.dump(report, f, indent=2)
+    write_json(P("phases.json"), report)
     log(f"  outputs -> {out_dir}")
     return report
 

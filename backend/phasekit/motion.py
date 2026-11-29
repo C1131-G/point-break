@@ -9,6 +9,7 @@ landmarks smooth away.
 import cv2
 import numpy as np
 
+from .fsutil import video_capture
 from .pose import tiles
 
 
@@ -24,7 +25,7 @@ def hand_motion_energy(path, rig, poses, draw="R", patch=0.09, views=None, progr
     n = min(len(a) for a in poses.values())
     out = {v: np.full((n, 3), np.nan, np.float32) for v in views}
     prev = {}
-    cap = cv2.VideoCapture(path)
+    cap = video_capture(path)
     i = 0
     while i < n:
         ok, frame = cap.read()

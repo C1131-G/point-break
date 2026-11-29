@@ -14,12 +14,13 @@ import cv2
 import numpy as np
 
 from .config import Rig
+from .fsutil import video_capture
 
 N_LM = 33
 
 
 def video_info(path):
-    cap = cv2.VideoCapture(path)
+    cap = video_capture(path)
     info = dict(fps=cap.get(cv2.CAP_PROP_FPS), n=int(cap.get(cv2.CAP_PROP_FRAME_COUNT)),
                 w=int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), h=int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
     cap.release()
@@ -47,7 +48,7 @@ def _track_view(args):
     tracker = mp.solutions.pose.Pose(static_image_mode=False, model_complexity=2, smooth_landmarks=True,
                                      min_detection_confidence=0.5, min_tracking_confidence=0.5)
     out = np.full((n, N_LM, 4), np.nan, np.float32)
-    cap = cv2.VideoCapture(path)
+    cap = video_capture(path)
     th = tw = None
     for i in range(n):
         ok, frame = cap.read()

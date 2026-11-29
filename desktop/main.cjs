@@ -21,6 +21,11 @@ const GITHUB_RELEASE_URL =
   /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/tag\/[\w.-]+$/u;
 
 const squirrelEvent = process.argv.find((arg) => arg.startsWith("--squirrel-"));
+if (process.platform === "win32") {
+  app.setAppUserModelId(
+    "com.squirrel.SSAITArcheryAnalysis.SSAITArcheryAnalysis"
+  );
+}
 // First run is the normal app launch after installation, not a lifecycle hook.
 if (squirrelEvent && squirrelEvent !== "--squirrel-firstrun") {
   if (
@@ -215,6 +220,8 @@ if (squirrelEvent && squirrelEvent !== "--squirrel-firstrun") {
       stdio: "ignore",
       env: {
         ...process.env,
+        PYTHONUTF8: "1",
+        PYTHONIOENCODING: "utf-8:replace",
         ARCHERY_BACKEND_PORT: String(backendPort),
         ARCHERY_API_TOKEN: app.isPackaged ? backendToken : "",
         ARCHERY_DATA_DIR: path.join(app.getPath("userData"), "analyses"),
@@ -318,6 +325,7 @@ if (squirrelEvent && squirrelEvent !== "--squirrel-firstrun") {
         minWidth: 900,
         minHeight: 640,
         title: "SSAIT Archery Analysis",
+        icon: path.join(__dirname, "icon.ico"),
         backgroundColor: "#f8fafc",
         webPreferences: {
           contextIsolation: true,

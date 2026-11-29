@@ -20,6 +20,7 @@ import cv2
 import numpy as np
 
 from .config import Rig, View
+from .fsutil import video_capture
 
 ROLES = ["front", "rear", "side", "overhead"]
 T_MIN = 0.8  # T-form score below this in every sampled frame -> no frontal view of the full draw
@@ -29,12 +30,19 @@ NOSE, EYE_L, EYE_R = 0, 2, 5
 SH_L, SH_R, WR_L, WR_R, HIP_L, HIP_R, AN_L, AN_R = 11, 12, 15, 16, 23, 24, 27, 28
 
 
+def _model_bytes():
+    # Pass bytes, not a path: in the packaged engine MediaPipe prefixes its own
+    # resource folder to model_asset_path, which breaks absolute Windows paths.
+    with open(MODEL, "rb") as fh:
+        return fh.read()
+
+
 def _detector():
     if not os.path.exists(MODEL):
         return None
     from mediapipe.tasks import python as mpt
     from mediapipe.tasks.python import vision
-    opts = vision.ObjectDetectorOptions(base_options=mpt.BaseOptions(model_asset_path=MODEL),
+    opts = vision.ObjectDetectorOptions(base_options=mpt.BaseOptions(model_asset_buffer=_model_bytes()),
                                         score_threshold=0.3, category_allowlist=["person"], max_results=6)
     return vision.ObjectDetector.create_from_options(opts)
 
@@ -117,7 +125,7 @@ def classify(f, tmax):
 def detect(path, rows=2, cols=2, n_samples=14, pose_width=720, log=print):
     """Return (Rig, report). report[tile] has roi, role, scores and features."""
     import mediapipe as mp
-    cap = cv2.VideoCapture(path)
+    cap = video_capture(path)
     n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     # Full draw usually sits in the middle/late part of a clip: sample densely there.
     idx = np.unique(np.linspace(0.08 * n, 0.95 * n, n_samples).astype(int))
