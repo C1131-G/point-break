@@ -28,6 +28,7 @@ from pydantic import BaseModel
 from phasekit.config import STEPS, MACRO, Rules
 from phasekit.fsutil import imwrite, read_json, video_capture
 from phasekit.layout import ROLES
+from phasekit.kinovea import ensure_tiff
 from phasekit.pipeline import analyze, step_colors_hex
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -48,8 +49,17 @@ async def require_local_token(request, call_next):
 _jobs: "queue.Queue[str]" = queue.Queue()
 _lock = threading.RLock()
 MAX_CONCURRENT_JOBS = max(1, min(4, int(os.environ.get("ARCHERY_MAX_JOBS", "2"))))
-POSE_WORKERS_PER_JOB = max(1, min(4, int(os.environ.get(
-    "ARCHERY_POSE_WORKERS", str(max(1, (os.cpu_count() or 4) // (2 * MAX_CONCURRENT_JOBS)))))))
+POSE_WORKERS_OVERRIDE = os.environ.get("ARCHERY_POSE_WORKERS")
+_running = [0]  # analyses currently running, guarded by _lock
+
+
+def _pose_workers():
+    """Tracker processes for a starting job: share roughly one per physical core among running jobs,
+    so a video analysed alone uses every core and two concurrent videos split them."""
+    if POSE_WORKERS_OVERRIDE:
+        return max(1, min(4, int(POSE_WORKERS_OVERRIDE)))
+    cores = max(1, (os.cpu_count() or 4) // 2)
+    return max(1, min(4, cores // max(1, _running[0])))
 ALLOWED_FILES = re.compile(r"^(labeled\.mp4|phases\.json|frames\.csv|timeline\.png|layout\.json|preview\.jpg|"
                            r"thumbs/s\d+_\d\.jpg|clock_views/\d\d_oclock/(png|tif|preview)/[A-E]\d(_s\d+)?\.(png|tif|jpg))$")
 CLOCK_FILE = re.compile(r"^clock_views/(\d\d)_oclock/(png|tif)/([A-E]\d(?:_s\d+)?)\.(png|tif)$")
@@ -138,6 +148,17 @@ def _preview(src, out):
 
 
 def _run(aid):
+    with _lock:
+        _running[0] += 1
+        workers = _pose_workers()
+    try:
+        _analyse(aid, workers)
+    finally:
+        with _lock:
+            _running[0] -= 1
+
+
+def _analyse(aid, pose_workers):
     m = _update(aid, status="running", progress=0.0, stage="Starting", error=None, started=time.time())
     d = os.path.join(DATA, aid)
     last = [0.0]
@@ -153,7 +174,7 @@ def _run(aid):
             _preview(src, os.path.join(d, "preview.jpg"))
         opts = m.get("options") or {}
         analyze(src, d, Rules(), roles=opts.get("roles"), draw_hand=opts.get("draw_hand"), progress=progress,
-                pose_workers=POSE_WORKERS_PER_JOB,
+                pose_workers=pose_workers,
                 log=lambda s: print(f"[{aid}] {s}", flush=True))
         _update(aid, status="done", progress=1.0, stage="Complete", finished=time.time())
     except Exception as e:
@@ -289,6 +310,8 @@ def files(aid: str, path: str):
     if not ALLOWED_FILES.match(path):
         raise HTTPException(404, "file not found")
     p = os.path.join(_dir(aid), path)
+    if path.endswith(".tif"):
+        _tiff_for(p)
     if not os.path.exists(p):
         raise HTTPException(404, "file not found")
     name = None
@@ -297,6 +320,14 @@ def files(aid: str, path: str):
     elif m := CLOCK_FILE.match(path):
         name = f"{_safe(_meta(aid)['name'])}_{int(m[1])}oclock_{m[3]}.{m[4]}"
     return FileResponse(p, filename=name, headers={"Cache-Control": "no-cache"})
+
+
+def _tiff_for(tif_path):
+    """Create a clock-view TIFF from its PNG on first request; analysis only writes the PNG."""
+    png = os.path.join(os.path.dirname(os.path.dirname(tif_path)), "png",
+                       os.path.splitext(os.path.basename(tif_path))[0] + ".png")
+    if os.path.exists(png):
+        ensure_tiff(png, tif_path)
 
 
 def _safe(s):
@@ -311,6 +342,9 @@ def clock_zip(aid: str, clock: int):
         raise HTTPException(404, "clock views not found")
     base = f"{_safe(_meta(aid)['name'])}_{clock}oclock"
     out = os.path.join(_dir(aid), "clock_views", f"{base}.zip")
+    pngs = sorted(os.listdir(os.path.join(d, "png")))
+    for f in pngs:
+        _tiff_for(os.path.join(d, "tif", os.path.splitext(f)[0] + ".tif"))
     files = [os.path.join(d, ext, f) for ext in ("png", "tif") for f in sorted(os.listdir(os.path.join(d, ext)))]
     if not os.path.exists(out) or os.path.getmtime(out) < max(map(os.path.getmtime, files), default=0):
         with zipfile.ZipFile(out + ".tmp", "w", zipfile.ZIP_STORED) as z:

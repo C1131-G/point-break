@@ -11,6 +11,7 @@ import os
 import sys
 
 import cv2
+import numpy as np
 
 
 def _short_path(path):
@@ -56,6 +57,11 @@ def imwrite(path, image, params=None):
     if not ok:
         raise RuntimeError(f"Could not encode image for {os.path.basename(path)}")
     data.tofile(path)
+
+
+def imread(path, flags=cv2.IMREAD_UNCHANGED):
+    """cv2.imread that works for any Unicode path."""
+    return cv2.imdecode(np.fromfile(path, dtype=np.uint8), flags)
 
 
 def read_json(path):

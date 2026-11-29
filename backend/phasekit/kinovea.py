@@ -24,6 +24,7 @@ release point = draw-hand index landmark.
 import json
 import warnings
 import os
+import threading
 
 import cv2
 import numpy as np
@@ -31,7 +32,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy.signal import savgol_filter
 
 from . import signals as sigmod
-from .fsutil import imwrite, read_json, video_capture, write_json
+from .fsutil import imread, imwrite, read_json, video_capture, write_json
 
 # ---- guide content ---------------------------------------------------------------------------
 CLOCKS = {
@@ -1002,9 +1003,9 @@ def render_clock_views(path, out_dir, rig, poses, report, draw_speed=None, trust
                 rel = {ext: f"clock_views/{clock:02d}_oclock/{ext}/{stem}.{ext if ext != 'preview' else 'jpg'}"
                        for ext in ("png", "tif", "preview")}
                 imwrite(os.path.join(out_dir, rel["png"]), page, [cv2.IMWRITE_PNG_COMPRESSION, 6])
-                imwrite(os.path.join(out_dir, rel["tif"]), page,
-                            [cv2.IMWRITE_TIFF_COMPRESSION, 5, cv2.IMWRITE_TIFF_RESUNIT, 2,
-                             cv2.IMWRITE_TIFF_XDPI, 300, cv2.IMWRITE_TIFF_YDPI, 300])
+                stale_tif = os.path.join(out_dir, rel["tif"])  # TIFFs are made on first download
+                if os.path.exists(stale_tif):
+                    os.remove(stale_tif)
                 prev = cv2.resize(page, (1440, int(1440 * page.shape[0] / page.shape[1])), interpolation=cv2.INTER_AREA)
                 imwrite(os.path.join(out_dir, rel["preview"]), prev, [cv2.IMWRITE_JPEG_QUALITY, 88])
                 item.update(status="ok", frame=int(frame), time_s=round(frame / fps, 3), files=rel,
@@ -1013,6 +1014,18 @@ def render_clock_views(path, out_dir, rig, poses, report, draw_speed=None, trust
     frames.close()
     write_json(os.path.join(root, "manifest.json"), manifest)
     return manifest
+
+
+TIFF_PARAMS = [cv2.IMWRITE_TIFF_COMPRESSION, 5, cv2.IMWRITE_TIFF_RESUNIT, 2,
+               cv2.IMWRITE_TIFF_XDPI, 300, cv2.IMWRITE_TIFF_YDPI, 300]
+
+
+def ensure_tiff(png_path, tif_path):
+    """Write the 300 dpi LZW TIFF of a clock-view still from its lossless PNG, once."""
+    if not os.path.exists(tif_path):
+        tmp = f"{tif_path}.{os.getpid()}-{threading.get_ident()}.tmp.tif"
+        imwrite(tmp, imread(png_path), TIFF_PARAMS)
+        os.replace(tmp, tif_path)
 
 
 def main():
